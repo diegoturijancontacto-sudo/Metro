@@ -1,0 +1,40 @@
+name: MapaRUTA
+options:
+  bundleIdPrefix: com.diegoturijan
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MapaRUTA:
+    type: application
+    platform: iOS
+    sources:
+      - path: Fuentes
+      - path: Recursos/Assets.xcassets
+      - path: Generado/mapa.json
+        buildPhase: resources
+      - path: Generado/iconos
+        type: folder
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Mapa RUTA
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Light
+        NSLocationWhenInUseUsageDescription: Para mostrarte la estación más cercana a tu ubicación.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.diegoturijan.maparuta
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

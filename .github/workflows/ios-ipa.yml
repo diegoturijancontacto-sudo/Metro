@@ -1,0 +1,51 @@
+name: IPA sin firmar
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - 'mapa.html'
+      - 'iconos_ruta_puebla_fa/**'
+      - '.github/workflows/ios-ipa.yml'
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generar datos e iconos
+        run: |
+          node ios/tools/generar_datos.mjs
+          # Reducir iconos de 512 px a 144 px (12 veces menos memoria)
+          sips -Z 144 ios/Generado/iconos/*.png > /dev/null
+
+      - name: Crear proyecto Xcode
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Compilar sin firma
+        run: |
+          xcodebuild \
+            -project ios/MapaRUTA.xcodeproj \
+            -scheme MapaRUTA \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empaquetar IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/MapaRUTA.app Payload/
+          zip -qry MapaRUTA.ipa Payload
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MapaRUTA-ipa
+          path: MapaRUTA.ipa
+          if-no-files-found: error
