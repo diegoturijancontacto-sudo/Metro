@@ -8,8 +8,16 @@ struct PantallaMapa: View {
 
     var body: some View {
         ZStack {
+            // El mapa 2D se conserva para no perder la posición; el 3D se crea solo al usarlo.
             VistaMapa(modelo: modelo)
                 .ignoresSafeArea()
+                .opacity(modelo.modo3D ? 0 : 1)
+                .allowsHitTesting(!modelo.modo3D)
+
+            if modelo.modo3D {
+                Vista3D(modelo: modelo)
+                    .ignoresSafeArea()
+            }
 
             VStack(spacing: 8) {
                 cabecera
@@ -183,6 +191,19 @@ struct PantallaMapa: View {
 
     private var controles: some View {
         VStack(spacing: 0) {
+            Button {
+                modelo.modo3D.toggle()
+                if modelo.modo3D {
+                    modelo.avisar("Un dedo mueve · pellizca para acercar · dos dedos giran e inclinan", segundos: 5)
+                }
+            } label: {
+                Text(modelo.modo3D ? "2D" : "3D")
+                    .font(.subheadline.weight(.heavy))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(modelo.modo3D ? "Ver mapa plano" : "Ver mapa en 3D")
+            Divider().frame(width: 32)
             boton("plus", "Acercar") { modelo.ordenes.send(.acercar(1.25)) }
             boton("minus", "Alejar") { modelo.ordenes.send(.acercar(0.8)) }
             Divider().frame(width: 32)

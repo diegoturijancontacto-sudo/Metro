@@ -2,6 +2,10 @@
 
 App nativa (SwiftUI + Core Animation), iOS 16 o superior.
 
+## Modo 3D
+Botón **3D**. Un dedo mueve, pellizco acerca, dos dedos giran (rotar) e inclinan (arrastrar arriba/abajo).
+La decoración está en `Fuentes/Ciudad.swift`; es ilustrativa, no representa edificios reales en su posición.
+
 ## Obtener el IPA
 1. Sube `ios/` y `.github/` a la raíz del repositorio.
 2. En GitHub: Actions → "IPA sin firmar" → Run workflow (también corre solo al hacer push).
