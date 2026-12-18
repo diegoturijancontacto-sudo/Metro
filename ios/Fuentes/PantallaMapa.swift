@@ -4,7 +4,64 @@ struct PantallaMapa: View {
     @EnvironmentObject private var modelo: Modelo
     @State private var texto = ""
     @State private var verLeyenda = false
-    @FocusState private var buscando: Bool
+    @State private var elegida: String?
+
+    var body: some View {
+        NavigationStack {
+            ContenidoMapa(verLeyenda: $verLeyenda, elegida: $elegida)
+                .navigationTitle("Metrobús RUTA")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .searchable(text: $texto, placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: "Buscar parada o alimentadora")
+                .searchSuggestions { sugerencias }
+        }
+        .sheet(isPresented: $verLeyenda) {
+            Leyenda().presentationDetents([.medium, .large])
+        }
+    }
+
+    @ViewBuilder private var sugerencias: some View {
+        let lista = modelo.buscar(texto)
+        if !texto.trimmingCharacters(in: .whitespaces).isEmpty {
+            if lista.isEmpty {
+                Text("Sin paradas coincidentes").foregroundStyle(.secondary)
+            }
+            ForEach(lista) { st in
+                Button {
+                    texto = st.nombre
+                    elegida = st.id
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(st.nombre).font(.subheadline.weight(.heavy)).foregroundStyle(.primary)
+                            Text(st.esAlimentadora ? "Nodo / Terminal alimentadora"
+                                 : (st.tipo == "interchange" ? "Correspondencia troncal" : "Estación troncal"))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        ForEach(st.lineas, id: \.self) { id in
+                            Text(id)
+                                .font(.caption2.weight(.heavy))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                                .background(Color(hex: modelo.lineas[id]?.color ?? "#18181b"),
+                                            in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct ContenidoMapa: View {
+    @EnvironmentObject private var modelo: Modelo
+    @Environment(\.dismissSearch) private var cerrarBusqueda
+    @Binding var verLeyenda: Bool
+    @Binding var elegida: String?
 
     var body: some View {
         ZStack {
@@ -20,87 +77,59 @@ struct PantallaMapa: View {
             }
 
             VStack(spacing: 8) {
-                cabecera
+                HStack(alignment: .top) {
+                    botonLeyenda
+                    Spacer()
+                    controles
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
 
-                if buscando && !texto.isEmpty {
-                    resultados
-                    Spacer(minLength: 0)
-                } else {
-                    HStack(alignment: .top) {
-                        botonLeyenda
-                        Spacer()
-                        controles
-                    }
-                    .padding(.horizontal, 12)
+                if let aviso = modelo.aviso {
+                    Text(aviso)
+                        .font(.caption.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal, 24)
+                }
 
-                    if let aviso = modelo.aviso {
-                        Text(aviso)
-                            .font(.caption.weight(.semibold))
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 12))
-                            .padding(.horizontal, 24)
-                    }
+                Spacer(minLength: 0)
 
-                    Spacer(minLength: 0)
-
-                    if let seleccion = modelo.seleccion {
-                        Tarjeta(seleccion: seleccion)
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 8)
-                    }
+                if let seleccion = modelo.seleccion {
+                    Tarjeta(seleccion: seleccion)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
                 }
             }
         }
-        .sheet(isPresented: $verLeyenda) {
-            Leyenda().presentationDetents([.medium, .large])
+        .safeAreaInset(edge: .top, spacing: 0) { filtros }
+        .onChange(of: elegida) { id in
+            guard let id, let st = modelo.datos.estaciones.first(where: { $0.id == id }) else { return }
+            elegida = nil
+            cerrarBusqueda()
+            modelo.elegir(st)
         }
     }
 
-    // MARK: - Cabecera
-
-    private var cabecera: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Buscar parada o alimentadora…", text: $texto)
-                    .focused($buscando)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                if !texto.isEmpty {
-                    Button {
-                        texto = ""
-                        buscando = true
-                    } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+    private var filtros: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                chip("Todas", activo: modelo.filtro == nil) { modelo.filtro = nil }
+                ForEach(modelo.datos.lineas) { l in
+                    chip(l.nombre, color: Color(hex: l.color), activo: modelo.filtro == l.id) {
+                        modelo.filtro = l.id
                     }
-                    .accessibilityLabel("Limpiar búsqueda")
                 }
+                chip("Alimentadoras: \(modelo.verAlimentadoras ? "ON" : "OFF")",
+                     activo: false) { modelo.verAlimentadoras.toggle() }
             }
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 14)
-            .frame(height: 40)
-            .background(Color(.systemGray6), in: Capsule())
             .padding(.horizontal, 12)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    chip("Todas", activo: modelo.filtro == nil) { modelo.filtro = nil }
-                    ForEach(modelo.datos.lineas) { l in
-                        chip(l.nombre, color: Color(hex: l.color), activo: modelo.filtro == l.id) {
-                            modelo.filtro = l.id
-                        }
-                    }
-                    chip("Alimentadoras: \(modelo.verAlimentadoras ? "ON" : "OFF")",
-                         activo: false) { modelo.verAlimentadoras.toggle() }
-                }
-                .padding(.horizontal, 12)
-            }
+            .padding(.vertical, 8)
         }
-        .padding(.vertical, 8)
-        .background(Color.white.ignoresSafeArea(edges: .top))
+        .background(.bar)
     }
 
     private func chip(_ titulo: String, color: Color? = nil, activo: Bool, accion: @escaping () -> Void) -> some View {
@@ -117,60 +146,6 @@ struct PantallaMapa: View {
             .overlay(Capsule().stroke(Color(.systemGray4)))
         }
     }
-
-    // MARK: - Resultados
-
-    private var resultados: some View {
-        let lista = modelo.buscar(texto)
-        return ScrollView {
-            LazyVStack(spacing: 0) {
-                if lista.isEmpty {
-                    Text("Sin paradas coincidentes")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding()
-                }
-                ForEach(lista) { st in
-                    Button {
-                        texto = st.nombre
-                        buscando = false
-                        modelo.elegir(st)
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(st.nombre).font(.subheadline.weight(.heavy)).foregroundStyle(.primary)
-                                Text(st.esAlimentadora ? "Nodo / Terminal alimentadora"
-                                     : (st.tipo == "interchange" ? "Correspondencia troncal" : "Estación troncal"))
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            ForEach(st.lineas, id: \.self) { id in
-                                Text(id)
-                                    .font(.caption2.weight(.heavy))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 2)
-                                    .background(Color(hex: modelo.lineas[id]?.color ?? "#18181b"),
-                                                in: RoundedRectangle(cornerRadius: 4))
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    Divider()
-                }
-            }
-        }
-        .frame(maxHeight: 320)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
-        .shadow(radius: 8, y: 3)
-        .padding(.horizontal, 12)
-    }
-
-    // MARK: - Botones
 
     private var botonLeyenda: some View {
         Button { verLeyenda = true } label: {

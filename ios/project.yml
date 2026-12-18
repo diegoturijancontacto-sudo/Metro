@@ -20,8 +20,8 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: Mapa RUTA
-        CFBundleShortVersionString: "1.2"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "1.3"
+        CFBundleVersion: "4"
         UILaunchScreen: {}
         UIUserInterfaceStyle: Light
         NSLocationWhenInUseUsageDescription: Para mostrarte la estación más cercana a tu ubicación.

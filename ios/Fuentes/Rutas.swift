@@ -3,16 +3,27 @@ import MapKit
 
 // MARK: - Datos
 
-struct CatalogoRutas: Decodable {
-    let cuencas: [String]
+struct SeccionRutas: Decodable {
+    let grupos: [String]
     let rutas: [RutaPublica]
+}
+
+struct CatalogoRutas: Decodable {
+    let regulares: SeccionRutas
+    let alimentadoras: SeccionRutas
+}
+
+enum TipoRuta: String, CaseIterable, Identifiable {
+    case alimentadoras = "Alimentadoras"
+    case regulares = "Regulares"
+    var id: String { rawValue }
 }
 
 struct RutaPublica: Decodable, Identifiable {
     let id: String
     let clave: String
     let nombre: String
-    let cuenca: Int
+    let grupo: Int
     let color: String
     let km: Double
     /// Cada tramo es una lista plana: lat, lon, lat, lon…
@@ -22,6 +33,7 @@ struct RutaPublica: Decodable, Identifiable {
 @MainActor
 final class RutasModelo: ObservableObject {
     @Published private(set) var catalogo: CatalogoRutas?
+    @Published var tipo: TipoRuta = .alimentadoras
     @Published var elegidas: Set<String> {
         didSet { UserDefaults.standard.set(Array(elegidas), forKey: Self.clave) }
     }
@@ -43,7 +55,9 @@ final class RutasModelo: ObservableObject {
                 return try? JSONDecoder().decode(CatalogoRutas.self, from: data)
             }.value
             catalogo = leido
-            if let leido { elegidas.formIntersection(leido.rutas.map(\.id)) }
+            if let leido {
+                elegidas.formIntersection((leido.regulares.rutas + leido.alimentadoras.rutas).map(\.id))
+            }
             cargando = false
         }
     }
@@ -53,7 +67,8 @@ final class RutasModelo: ObservableObject {
     }
 
     var seleccionadas: [RutaPublica] {
-        catalogo?.rutas.filter { elegidas.contains($0.id) } ?? []
+        guard let c = catalogo else { return [] }
+        return (c.alimentadoras.rutas + c.regulares.rutas).filter { elegidas.contains($0.id) }
     }
 }
 
@@ -67,7 +82,7 @@ struct PantallaRutas: View {
         NavigationStack {
             Group {
                 if let catalogo = rutas.catalogo {
-                    lista(catalogo)
+                    lista(rutas.tipo == .alimentadoras ? catalogo.alimentadoras : catalogo.regulares)
                 } else {
                     ProgressView("Cargando rutas…")
                 }
@@ -94,21 +109,30 @@ struct PantallaRutas: View {
         .onAppear { rutas.cargar() }
     }
 
-    private func lista(_ catalogo: CatalogoRutas) -> some View {
+    private func lista(_ seccion: SeccionRutas) -> some View {
         let q = normalizar(texto)
+        let alimentadoras = rutas.tipo == .alimentadoras
         return List {
             Section {
-                Text("El mapa principal muestra solo el Metrobús (RUTA). Aquí eliges las demás rutas de transporte público para verlas sobre un mapa real. Fuente: datos abiertos de Puebla.")
+                Picker("Tipo de ruta", selection: $rutas.tipo) {
+                    ForEach(TipoRuta.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                Text(alimentadoras
+                     ? "Alimentadoras de Metrobús (RUTA) con su trazado real. En el mapa principal aparecen en forma esquemática."
+                     : "Rutas regulares de transporte público (datos abiertos de Puebla). El mapa principal muestra solo el Metrobús.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            ForEach(catalogo.cuencas.indices, id: \.self) { c in
-                let visibles = catalogo.rutas.filter { $0.cuenca == c && (q.isEmpty || normalizar($0.nombre).contains(q)) }
+            ForEach(seccion.grupos.indices, id: \.self) { g in
+                let visibles = seccion.rutas.filter { $0.grupo == g && (q.isEmpty || normalizar($0.nombre).contains(q)) }
                 if !visibles.isEmpty {
                     Section {
                         ForEach(visibles) { r in fila(r) }
                     } header: {
-                        encabezado(catalogo.cuencas[c], visibles)
+                        encabezado(alimentadoras ? seccion.grupos[g] : "Cuenca \(seccion.grupos[g].capitalized)", visibles)
                     }
                 }
             }
@@ -119,7 +143,7 @@ struct PantallaRutas: View {
     private func encabezado(_ titulo: String, _ visibles: [RutaPublica]) -> some View {
         let todas = visibles.allSatisfy { rutas.elegidas.contains($0.id) }
         return HStack {
-            Text("Cuenca \(titulo.capitalized) · \(visibles.count)")
+            Text("\(titulo) · \(visibles.count)")
             Spacer()
             Button(todas ? "Quitar" : "Elegir todas") {
                 let ids = visibles.map(\.id)
@@ -176,6 +200,7 @@ struct MapaGeografico: UIViewRepresentable {
         let mapa = MKMapView()
         mapa.delegate = context.coordinator
         mapa.showsUserLocation = false
+        mapa.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
         mapa.pointOfInterestFilter = .excludingAll
         mapa.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 19.0414, longitude: -98.2063),
                                          latitudinalMeters: 30_000, longitudinalMeters: 30_000)
@@ -186,8 +211,8 @@ struct MapaGeografico: UIViewRepresentable {
         let c = context.coordinator
         let nuevas = Dictionary(uniqueKeysWithValues: rutas.map { ($0.id, $0) })
 
-        for (id, linea) in c.dibujadas where nuevas[id] == nil {
-            mapa.removeOverlay(linea)
+        for (id, par) in c.dibujadas where nuevas[id] == nil {
+            mapa.removeOverlays([par.0, par.1])
             c.dibujadas[id] = nil
         }
         for r in rutas where c.dibujadas[r.id] == nil {
@@ -197,10 +222,13 @@ struct MapaGeografico: UIViewRepresentable {
                 }
                 return MKPolyline(coordinates: &coords, count: coords.count)
             }
+            // Mismo estilo que el mapa esquemático: contorno claro y trazo de color encima
+            let contorno = MKMultiPolyline(trazos)
             let multi = MKMultiPolyline(trazos)
             multi.title = r.nombre
             c.colores[ObjectIdentifier(multi)] = UIColor(hex: r.color)
-            c.dibujadas[r.id] = multi
+            c.dibujadas[r.id] = (contorno, multi)
+            mapa.addOverlay(contorno)
             mapa.addOverlay(multi)
         }
 
@@ -208,7 +236,7 @@ struct MapaGeografico: UIViewRepresentable {
         let firma = rutas.map(\.id).sorted().joined(separator: ",")
         if firma != c.ultimaFirma {
             c.ultimaFirma = firma
-            let rect = c.dibujadas.values.map(\.boundingMapRect).reduce(MKMapRect.null) { $0.union($1) }
+            let rect = c.dibujadas.values.map { $0.1.boundingMapRect }.reduce(MKMapRect.null) { $0.union($1) }
             if !rect.isNull {
                 mapa.setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 60, left: 30, bottom: 60, right: 30), animated: true)
             }
@@ -216,15 +244,20 @@ struct MapaGeografico: UIViewRepresentable {
     }
 
     final class Coordinador: NSObject, MKMapViewDelegate {
-        var dibujadas: [String: MKMultiPolyline] = [:]
+        var dibujadas: [String: (MKMultiPolyline, MKMultiPolyline)] = [:]
         var colores: [ObjectIdentifier: UIColor] = [:]
         var ultimaFirma = ""
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             guard let multi = overlay as? MKMultiPolyline else { return MKOverlayRenderer(overlay: overlay) }
             let r = MKMultiPolylineRenderer(multiPolyline: multi)
-            r.strokeColor = (colores[ObjectIdentifier(multi)] ?? .systemBlue).withAlphaComponent(0.85)
-            r.lineWidth = 3.5
+            if let color = colores[ObjectIdentifier(multi)] {
+                r.strokeColor = color
+                r.lineWidth = 3.5
+            } else {
+                r.strokeColor = UIColor(hex: "#faf9f5").withAlphaComponent(0.95)
+                r.lineWidth = 7
+            }
             r.lineJoin = .round
             r.lineCap = .round
             return r

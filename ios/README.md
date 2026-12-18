@@ -7,8 +7,8 @@ Botón **3D**. Un dedo mueve, pellizco acerca, dos dedos giran (rotar) e inclina
 La decoración está en `Fuentes/Ciudad.swift`; es ilustrativa, no representa edificios reales en su posición.
 
 ## Rutas de transporte público
-Pestaña **Rutas**: lista por cuenca con buscador; marca las que quieras y abre **Mapa** para verlas sobre un mapa real.
-Datos en `datos_rutas/rutaspuebla.geojson` (datos abiertos de Puebla); `tools/generar_rutas.mjs` los simplifica al compilar.
+Pestaña **Rutas**: elige entre **Alimentadoras** (trazado real de las alimentadoras de RUTA) y **Regulares** (por cuenca); marca las que quieras y abre **Mapa** para verlas sobre un mapa real.
+Datos en `datos_rutas/rutaspuebla.geojson` (datos abiertos de Puebla) y `datos_rutas/alimentadoras.geojson`; `tools/generar_rutas.mjs` los simplifica al compilar.
 El mapa de la pestaña **Metrobús** muestra solo RUTA.
 
 ## Obtener el IPA
