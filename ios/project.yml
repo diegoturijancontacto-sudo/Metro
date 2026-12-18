@@ -12,14 +12,16 @@ targets:
       - path: Recursos/Assets.xcassets
       - path: Generado/mapa.json
         buildPhase: resources
+      - path: Generado/rutas.json
+        buildPhase: resources
       - path: Generado/iconos
         type: folder
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: Mapa RUTA
-        CFBundleShortVersionString: "1.1"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "1.2"
+        CFBundleVersion: "3"
         UILaunchScreen: {}
         UIUserInterfaceStyle: Light
         NSLocationWhenInUseUsageDescription: Para mostrarte la estación más cercana a tu ubicación.

@@ -6,6 +6,7 @@ on:
     paths:
       - 'ios/**'
       - 'mapa.html'
+      - 'datos_rutas/**'
       - 'iconos_ruta_puebla_fa/**'
       - '.github/workflows/ios-ipa.yml'
 
@@ -18,6 +19,7 @@ jobs:
       - name: Generar datos e iconos
         run: |
           node ios/tools/generar_datos.mjs
+          node ios/tools/generar_rutas.mjs
           # Reducir iconos de 512 px a 144 px (12 veces menos memoria)
           sips -Z 144 ios/Generado/iconos/*.png > /dev/null
 
