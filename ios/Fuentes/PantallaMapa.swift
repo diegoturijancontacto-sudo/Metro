@@ -2,13 +2,14 @@ import SwiftUI
 
 struct PantallaMapa: View {
     @EnvironmentObject private var modelo: Modelo
+    @EnvironmentObject private var comunidad: Comunidad
     @State private var texto = ""
     @State private var verLeyenda = false
     @State private var elegida: String?
 
     var body: some View {
         NavigationStack {
-            ContenidoMapa(verLeyenda: $verLeyenda, elegida: $elegida)
+            ContenidoMapa(verLeyenda: $verLeyenda, elegida: $elegida, reportes: comunidad.reportes)
                 .navigationTitle("Metrobús RUTA")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.visible, for: .navigationBar)
@@ -62,11 +63,12 @@ private struct ContenidoMapa: View {
     @Environment(\.dismissSearch) private var cerrarBusqueda
     @Binding var verLeyenda: Bool
     @Binding var elegida: String?
+    let reportes: [ReporteParada]
 
     var body: some View {
         ZStack {
             // El mapa 2D se conserva para no perder la posición; el 3D se crea solo al usarlo.
-            VistaMapa(modelo: modelo)
+            VistaMapa(modelo: modelo, reportes: reportes)
                 .ignoresSafeArea()
                 .opacity(modelo.modo3D ? 0 : 1)
                 .allowsHitTesting(!modelo.modo3D)
@@ -205,6 +207,8 @@ private struct ContenidoMapa: View {
 
 struct Tarjeta: View {
     @EnvironmentObject private var modelo: Modelo
+    @EnvironmentObject private var comunidad: Comunidad
+    @State private var reportando: Estacion?
     let seleccion: Seleccion
 
     var body: some View {
@@ -216,6 +220,7 @@ struct Tarjeta: View {
         .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
         .frame(maxWidth: 420, maxHeight: 340, alignment: .bottom)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(item: $reportando) { st in FormularioReporte(estacion: st).environmentObject(comunidad) }
     }
 
     private var contenido: some View {
@@ -274,6 +279,20 @@ struct Tarjeta: View {
                         }
                     }
                 }
+            }
+
+            if case let .estacion(st, _, _) = seleccion {
+                let lista = comunidad.reportes.filter { $0.estacionID == st.id }
+                if !lista.isEmpty {
+                    Divider()
+                    Text("REPORTES RECIENTES · ANÓNIMOS").font(.caption2.weight(.heavy)).foregroundStyle(.secondary)
+                    ForEach(lista.prefix(3)) { reporte in
+                        Label(reporte.tipo + (reporte.descripcion.map { " · \($0)" } ?? ""), systemImage: "exclamationmark.circle.fill")
+                            .font(.caption).foregroundStyle(.orange).lineLimit(2)
+                    }
+                }
+                Button { reportando = st } label: { Label("Reportar esta parada", systemImage: "exclamationmark.bubble") }
+                    .buttonStyle(.borderedProminent).font(.caption)
             }
 
             Divider()

@@ -29,6 +29,9 @@ jobs:
           cd ios && xcodegen generate
 
       - name: Compilar sin firma
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           xcodebuild \
             -project ios/MapaRUTA.xcodeproj \
@@ -38,6 +41,8 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SUPABASE_URL="$SUPABASE_URL" \
+            SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             build
 
       - name: Empaquetar IPA

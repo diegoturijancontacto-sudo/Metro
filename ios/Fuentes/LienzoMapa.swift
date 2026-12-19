@@ -4,8 +4,9 @@ import Combine
 
 struct VistaMapa: UIViewRepresentable {
     let modelo: Modelo
+    let reportes: [ReporteParada]
     func makeUIView(context: Context) -> LienzoMapa { LienzoMapa(modelo: modelo) }
-    func updateUIView(_ uiView: LienzoMapa, context: Context) {}
+    func updateUIView(_ uiView: LienzoMapa, context: Context) { uiView.actualizarReportes(reportes) }
 }
 
 /// Mapa nativo: todo son capas de Core Animation, así que al arrastrar o pellizcar
@@ -32,6 +33,7 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
     private var etiquetas: [Etiqueta] = []
     private var formas: [CAShapeLayer] = []
     private let capaUsuario = CALayer()
+    private let capaReportes = CALayer()
 
     private var tamanoPrevio = CGSize.zero
     private var escalaBase: CGFloat = 1
@@ -132,6 +134,7 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
         contenido.layer.addSublayer(capaEstaciones)
         contenido.layer.addSublayer(capaEtiquetas)
         contenido.layer.addSublayer(capaUsuario)
+        contenido.layer.addSublayer(capaReportes)
 
         for st in modelo.datos.estaciones {
             let grupo = CALayer()
@@ -144,6 +147,31 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
             capaEtiquetas.addSublayer(etiqueta.soporte)
             etiquetas.append(etiqueta)
             elementos.append(Elemento(lineas: st.lineas, esAlimentadora: st.esAlimentadora, capa: etiqueta.soporte))
+        }
+    }
+
+    func actualizarReportes(_ reportes: [ReporteParada]) {
+        capaReportes.sublayers?.forEach { $0.removeFromSuperlayer() }
+        let agrupados = Dictionary(grouping: reportes, by: \.estacionID)
+        for (id, lista) in agrupados {
+            guard let estacion = modelo.datos.estaciones.first(where: { $0.id == id }) else { continue }
+            let punto = CGPoint(x: estacion.x + 13, y: estacion.y - 15)
+            let badge = CAShapeLayer()
+            badge.path = CGPath(ellipseIn: CGRect(x: -12, y: -12, width: 24, height: 24), transform: nil)
+            badge.position = punto
+            badge.fillColor = UIColor.systemRed.cgColor
+            badge.strokeColor = UIColor.white.cgColor
+            badge.lineWidth = 2
+            capaReportes.addSublayer(badge)
+            let texto = CATextLayer()
+            texto.string = lista.count > 1 ? "\(lista.count)" : "!"
+            texto.fontSize = 14
+            texto.font = UIFont.boldSystemFont(ofSize: 14)
+            texto.foregroundColor = UIColor.white.cgColor
+            texto.alignmentMode = .center
+            texto.contentsScale = UIScreen.main.scale
+            texto.frame = CGRect(x: punto.x - 9, y: punto.y - 9, width: 18, height: 18)
+            capaReportes.addSublayer(texto)
         }
     }
 
