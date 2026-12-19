@@ -22,6 +22,9 @@ final class Modelo: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var filtro: String? = nil
     @Published var verAlimentadoras = true
     @Published var modo3D = false
+    @Published var modoOscuro = UserDefaults.standard.bool(forKey: "modoOscuro") {
+        didSet { UserDefaults.standard.set(modoOscuro, forKey: "modoOscuro") }
+    }
     @Published var seleccion: Seleccion? = nil
     @Published var usuario: Estacion? = nil
     @Published var aviso: String? = nil

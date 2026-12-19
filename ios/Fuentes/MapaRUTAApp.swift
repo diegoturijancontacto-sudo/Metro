@@ -6,7 +6,6 @@ struct MapaRUTAApp: App {
     @StateObject private var modelo = Modelo(datos: Mapa.cargar())
     @StateObject private var rutas = RutasModelo()
     @StateObject private var comunidad = Comunidad()
-    @AppStorage("modoOscuro") private var modoOscuro = false
 
     var body: some Scene {
         WindowGroup {
@@ -25,7 +24,7 @@ struct MapaRUTAApp: App {
             .environmentObject(modelo)
             .environmentObject(rutas)
             .environmentObject(comunidad)
-            .preferredColorScheme(modoOscuro ? .dark : nil)
+            .preferredColorScheme(modelo.modoOscuro ? .dark : .light)
             .onOpenURL { url in
                 if GIDSignIn.sharedInstance.handle(url) { return }
                 Task { await comunidad.redirect(url) }

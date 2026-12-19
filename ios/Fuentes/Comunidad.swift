@@ -267,7 +267,7 @@ struct AvisoPrivacidad: View {
 
 struct PantallaPerfil: View {
     @EnvironmentObject private var comunidad: Comunidad
-    @AppStorage("modoOscuro") private var modoOscuro = false
+    @EnvironmentObject private var modelo: Modelo
     @State private var editar = false
     var body: some View {
         NavigationStack {
@@ -279,7 +279,7 @@ struct PantallaPerfil: View {
                         Button("Editar perfil") { editar = true }
                     }
                 }
-                Section("Preferencias") { Toggle("Modo oscuro", isOn: $modoOscuro) }
+                Section("Preferencias") { Toggle("Modo oscuro", isOn: $modelo.modoOscuro) }
                 Section {
                     NavigationLink("Aviso de privacidad") { AvisoPrivacidad() }
                     Button("Cerrar sesión", role: .destructive) { Task { await comunidad.salir() } }

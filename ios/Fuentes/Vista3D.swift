@@ -5,8 +5,9 @@ import simd
 
 struct Vista3D: UIViewRepresentable {
     let modelo: Modelo
-    func makeUIView(context: Context) -> Lienzo3D { Lienzo3D(modelo: modelo) }
-    func updateUIView(_ uiView: Lienzo3D, context: Context) {}
+    let modoOscuro: Bool
+    func makeUIView(context: Context) -> Lienzo3D { Lienzo3D(modelo: modelo, modoOscuro: modoOscuro) }
+    func updateUIView(_ uiView: Lienzo3D, context: Context) { uiView.actualizarTema(oscuro: modoOscuro) }
 }
 
 /// Cámara orbital propia: un dedo desplaza, pellizco acerca, dos dedos giran e inclinan.
@@ -27,9 +28,9 @@ final class Lienzo3D: SCNView, UIGestureRecognizerDelegate {
     private var angulo: Float = -0.85
     private var distancia: Float = 900
 
-    init(modelo: Modelo) {
+    init(modelo: Modelo, modoOscuro: Bool) {
         self.modelo = modelo
-        contenido = Escena3D(datos: modelo.datos)
+        contenido = Escena3D(datos: modelo.datos, modoOscuro: modoOscuro)
         super.init(frame: .zero, options: nil)
 
         scene = contenido.escena
@@ -56,6 +57,18 @@ final class Lienzo3D: SCNView, UIGestureRecognizerDelegate {
     }
 
     required init?(coder: NSCoder) { fatalError("No se usa") }
+
+    func actualizarTema(oscuro: Bool) {
+        guard contenido.modoOscuro != oscuro else { return }
+        contenido = Escena3D(datos: modelo.datos, modoOscuro: oscuro)
+        scene = contenido.escena
+        contenido.escena.rootNode.addChildNode(pivote)
+        contenido.escena.rootNode.addChildNode(marcaUsuario)
+        pointOfView = camara
+        marcarUsuario(modelo.usuario)
+        aplicar(filtro: modelo.filtro, ver: modelo.verAlimentadoras)
+        actualizarRotulos()
+    }
 
     // MARK: - Cámara
 

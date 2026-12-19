@@ -5,8 +5,12 @@ import Combine
 struct VistaMapa: UIViewRepresentable {
     let modelo: Modelo
     let reportes: [ReporteParada]
-    func makeUIView(context: Context) -> LienzoMapa { LienzoMapa(modelo: modelo) }
-    func updateUIView(_ uiView: LienzoMapa, context: Context) { uiView.actualizarReportes(reportes) }
+    let modoOscuro: Bool
+    func makeUIView(context: Context) -> LienzoMapa { LienzoMapa(modelo: modelo, modoOscuro: modoOscuro) }
+    func updateUIView(_ uiView: LienzoMapa, context: Context) {
+        uiView.actualizarTema(oscuro: modoOscuro)
+        uiView.actualizarReportes(reportes)
+    }
 }
 
 /// Mapa nativo: todo son capas de Core Animation, así que al arrastrar o pellizcar
@@ -34,6 +38,8 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
     private var formas: [CAShapeLayer] = []
     private let capaUsuario = CALayer()
     private let capaReportes = CALayer()
+    private var modoOscuro: Bool
+    private var reportes: [ReporteParada] = []
 
     private var tamanoPrevio = CGSize.zero
     private var escalaBase: CGFloat = 1
@@ -42,11 +48,12 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
     private var verAlimentadoras = true
     private var filtro: String?
 
-    init(modelo: Modelo) {
+    init(modelo: Modelo, modoOscuro: Bool) {
         self.modelo = modelo
+        self.modoOscuro = modoOscuro
         super.init(frame: .zero)
         delegate = self
-        backgroundColor = Self.fondoCuadriculado()
+        backgroundColor = Self.fondoCuadriculado(oscuro: modoOscuro)
         showsVerticalScrollIndicator = false
         showsHorizontalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
@@ -94,20 +101,23 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
 
     private func circulo(_ centro: CGPoint, radio: CGFloat, borde: UIColor, ancho: CGFloat) -> CAShapeLayer {
         let rect = CGRect(x: centro.x - radio, y: centro.y - radio, width: radio * 2, height: radio * 2)
-        return forma(CGPath(ellipseIn: rect, transform: nil), trazo: borde, ancho: ancho, relleno: .white)
+        return forma(CGPath(ellipseIn: rect, transform: nil), trazo: borde, ancho: ancho, relleno: colorInterior)
     }
 
+    private var colorInterior: UIColor { UIColor(hex: modoOscuro ? "#252a33" : "#ffffff") }
+    private var colorHalo: UIColor { UIColor(hex: modoOscuro ? "#171a20" : "#faf9f5") }
+
     private func construir() {
-        let fondo = UIColor(hex: "#faf9f5")
+        let fondo = colorHalo
 
         // Referencia del Centro Histórico
         let rect = CGPath(roundedRect: CGRect(x: 745, y: 340, width: 205, height: 230), cornerWidth: 16, cornerHeight: 16, transform: nil)
-        let centro = forma(rect, trazo: UIColor(hex: "#fcd34d").withAlphaComponent(0.6), ancho: 1.5,
-                           relleno: UIColor(hex: "#fef3c7").withAlphaComponent(0.25))
+        let centro = forma(rect, trazo: UIColor(hex: modoOscuro ? "#8c7135" : "#fcd34d").withAlphaComponent(0.6), ancho: 1.5,
+                           relleno: UIColor(hex: modoOscuro ? "#302b20" : "#fef3c7").withAlphaComponent(0.35))
         centro.lineDashPattern = [6, 4]
         contenido.layer.addSublayer(centro)
         let rotulo = CapaTexto(texto: "CENTRO HISTÓRICO", fuente: .systemFont(ofSize: 10, weight: .heavy),
-                               color: UIColor(hex: "#b45309"))
+                               color: UIColor(hex: modoOscuro ? "#f1c66e" : "#b45309"))
         rotulo.colocar(en: CGPoint(x: 848, y: 558), ancla: 0.5)
         contenido.layer.addSublayer(rotulo)
 
@@ -151,6 +161,7 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
     }
 
     func actualizarReportes(_ reportes: [ReporteParada]) {
+        self.reportes = reportes
         capaReportes.sublayers?.forEach { $0.removeFromSuperlayer() }
         let agrupados = Dictionary(grouping: reportes, by: \.estacionID)
         for (id, lista) in agrupados {
@@ -160,7 +171,7 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
             badge.path = CGPath(ellipseIn: CGRect(x: -12, y: -12, width: 24, height: 24), transform: nil)
             badge.position = punto
             badge.fillColor = UIColor.systemRed.cgColor
-            badge.strokeColor = UIColor.white.cgColor
+            badge.strokeColor = colorInterior.cgColor
             badge.lineWidth = 2
             capaReportes.addSublayer(badge)
             let texto = CATextLayer()
@@ -207,7 +218,7 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
             guard let imagen = Iconos.imagen(icono.archivo) else { continue }
             let marco = CALayer()
             marco.frame = CGRect(x: x - 1.5, y: y - 1.5, width: lado + 3, height: lado + 3)
-            marco.backgroundColor = UIColor.white.cgColor
+            marco.backgroundColor = colorInterior.cgColor
             marco.borderColor = color(icono.linea).cgColor
             marco.borderWidth = 1.4
             marco.cornerRadius = 4
@@ -241,14 +252,14 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
             texto.position = CGPoint(x: x, y: e.dy - 13)
         } else {
             let fuente: UIFont
-            var tinta = UIColor(hex: "#1f2937")
+            var tinta = UIColor(hex: modoOscuro ? "#e2e6ed" : "#1f2937")
             switch e.estilo {
-            case "mayor": fuente = .systemFont(ofSize: 12.5, weight: .heavy); tinta = UIColor(hex: "#09090b")
+            case "mayor": fuente = .systemFont(ofSize: 12.5, weight: .heavy); tinta = UIColor(hex: modoOscuro ? "#f6f7f9" : "#09090b")
             case "nodo": fuente = .systemFont(ofSize: 9.5, weight: .heavy)
             case "alimentadora": fuente = .systemFont(ofSize: 9.5, weight: .bold)
             default: fuente = .systemFont(ofSize: 11, weight: .semibold)
             }
-            texto = CapaTexto(texto: st.nombre, fuente: fuente, color: tinta, halo: UIColor(hex: "#faf9f5"))
+            texto = CapaTexto(texto: st.nombre, fuente: fuente, color: tinta, halo: colorHalo)
             texto.colocar(en: CGPoint(x: e.dx, y: e.dy), ancla: ancla)
             texto.setAffineTransform(CGAffineTransform(rotationAngle: e.rotacion * .pi / 180))
         }
@@ -256,16 +267,33 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
         return Etiqueta(tipo: st.tipo, punto: st.punto, soporte: soporte, texto: texto)
     }
 
-    private static func fondoCuadriculado() -> UIColor {
+    private static func fondoCuadriculado(oscuro: Bool) -> UIColor {
         let lado: CGFloat = 40
         let imagen = UIGraphicsImageRenderer(size: CGSize(width: lado, height: lado)).image { ctx in
-            UIColor(hex: "#faf9f5").setFill()
+            UIColor(hex: oscuro ? "#171a20" : "#faf9f5").setFill()
             ctx.fill(CGRect(x: 0, y: 0, width: lado, height: lado))
-            UIColor.black.withAlphaComponent(0.03).setFill()
+            (oscuro ? UIColor.white : UIColor.black).withAlphaComponent(oscuro ? 0.035 : 0.03).setFill()
             ctx.fill(CGRect(x: lado - 1, y: 0, width: 1, height: lado))
             ctx.fill(CGRect(x: 0, y: lado - 1, width: lado, height: 1))
         }
         return UIColor(patternImage: imagen)
+    }
+
+    func actualizarTema(oscuro: Bool) {
+        guard modoOscuro != oscuro else { return }
+        let desplazamiento = contentOffset
+        let escala = zoomScale
+        modoOscuro = oscuro
+        backgroundColor = Self.fondoCuadriculado(oscuro: oscuro)
+        contenido.layer.sublayers?.forEach { $0.removeFromSuperlayer() }
+        elementos.removeAll(); etiquetas.removeAll(); formas.removeAll()
+        construir()
+        aplicar(filtro: filtro, ver: verAlimentadoras)
+        marcarUsuario(modelo.usuario)
+        actualizarReportes(reportes)
+        setZoomScale(escala, animated: false)
+        contentOffset = desplazamiento
+        afinar()
     }
 
     // MARK: - Estado

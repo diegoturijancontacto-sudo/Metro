@@ -68,13 +68,13 @@ private struct ContenidoMapa: View {
     var body: some View {
         ZStack {
             // El mapa 2D se conserva para no perder la posición; el 3D se crea solo al usarlo.
-            VistaMapa(modelo: modelo, reportes: reportes)
+            VistaMapa(modelo: modelo, reportes: reportes, modoOscuro: modelo.modoOscuro)
                 .ignoresSafeArea()
                 .opacity(modelo.modo3D ? 0 : 1)
                 .allowsHitTesting(!modelo.modo3D)
 
             if modelo.modo3D {
-                Vista3D(modelo: modelo)
+                Vista3D(modelo: modelo, modoOscuro: modelo.modoOscuro)
                     .ignoresSafeArea()
             }
 
@@ -143,8 +143,8 @@ private struct ContenidoMapa: View {
             .font(.caption.weight(.bold))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .foregroundStyle(activo ? Color.white : Color.black)
-            .background(activo ? Color.black : Color.white, in: Capsule())
+            .foregroundStyle(activo ? Color(uiColor: .systemBackground) : Color.primary)
+            .background(activo ? Color.primary : Color(uiColor: .secondarySystemBackground), in: Capsule())
             .overlay(Capsule().stroke(Color(.systemGray4)))
         }
     }
@@ -157,11 +157,11 @@ private struct ContenidoMapa: View {
                         RoundedRectangle(cornerRadius: 2).fill(Color(hex: l.color)).frame(width: 6, height: 14)
                     }
                 }
-                Text("Leyenda").font(.caption.weight(.heavy)).foregroundStyle(.black)
+                Text("Leyenda").font(.caption.weight(.heavy)).foregroundStyle(.primary)
             }
             .padding(.horizontal, 14)
             .frame(height: 40)
-            .background(Color.white, in: Capsule())
+            .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
             .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
         }
     }
@@ -188,7 +188,7 @@ private struct ContenidoMapa: View {
             boton("arrow.up.left.and.arrow.down.right", "Ver mapa completo") { modelo.ordenes.send(.restablecer) }
         }
         .padding(4)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
         .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
     }
 
@@ -216,7 +216,7 @@ struct Tarjeta: View {
             contenido
             ScrollView { contenido }
         }
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
         .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
         .frame(maxWidth: 420, maxHeight: 340, alignment: .bottom)
         .frame(maxWidth: .infinity, alignment: .leading)
