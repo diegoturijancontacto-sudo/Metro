@@ -125,8 +125,6 @@ private struct ContenidoMapa: View {
                         modelo.filtro = l.id
                     }
                 }
-                chip("Alimentadoras: \(modelo.verAlimentadoras ? "ON" : "OFF")",
-                     activo: false) { modelo.verAlimentadoras.toggle() }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -180,6 +178,23 @@ private struct ContenidoMapa: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(modelo.modo3D ? "Ver mapa plano" : "Ver mapa en 3D")
+            Button {
+                modelo.verAlimentadoras.toggle()
+            } label: {
+                VStack(spacing: 2) {
+                    Image(systemName: "arrow.triangle.branch")
+                        .font(.body.weight(.bold))
+                    Text("ALI")
+                        .font(.system(size: 8, weight: .heavy))
+                }
+                .frame(width: 44, height: 44)
+                .foregroundStyle(modelo.verAlimentadoras ? Color(hex: "#0072ce") : Color.secondary)
+                .background(modelo.verAlimentadoras ? Color(hex: "#0072ce").opacity(0.12) : .clear,
+                            in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(modelo.verAlimentadoras ? "Ocultar capa de alimentadoras" : "Mostrar capa de alimentadoras")
+            .accessibilityValue(modelo.verAlimentadoras ? "Visible" : "Oculta")
             Divider().frame(width: 32)
             boton("plus", "Acercar") { modelo.ordenes.send(.acercar(1.25)) }
             boton("minus", "Alejar") { modelo.ordenes.send(.acercar(0.8)) }

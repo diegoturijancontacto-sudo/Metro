@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { crearProyectorEsquematico, leerAlimentadoras, simplificarLinea } from './alimentadoras.mjs';
+import {
+  crearProyectorEsquematico, leerAlimentadoras, octilinearizarLinea, simplificarLinea
+} from './alimentadoras.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.resolve(aqui, '../..');
@@ -100,10 +102,22 @@ function recortarLinea(trazo) {
 }
 
 const alimentadoras = geoAlimentadoras.map(r => {
-  const trazos = r.trazos.flatMap(trazo => recortarLinea(simplificarLinea(trazo).map(p => {
+  const proyectados = r.trazos.map(trazo => simplificarLinea(trazo).map(p => {
     const [x, y] = proyectar(p);
     return [+x.toFixed(1), +y.toFixed(1)];
-  })));
+  }));
+  const extremosProyectados = [proyectados[0]?.[0], proyectados.at(-1)?.at(-1)].filter(Boolean);
+  for (const extremo of extremosProyectados) {
+    const estacion = estacionesBase
+      .map(st => [st, Math.hypot(st.x - extremo[0], st.y - extremo[1])])
+      .filter(([, distancia]) => distancia <= 34)
+      .sort((a, b) => a[1] - b[1])[0]?.[0];
+    if (estacion) {
+      extremo[0] = estacion.x;
+      extremo[1] = estacion.y;
+    }
+  }
+  const trazos = proyectados.flatMap(trazo => recortarLinea(octilinearizarLinea(trazo)));
   const paradas = [];
   const extremos = [trazos[0]?.[0], trazos.at(-1)?.at(-1)].filter(Boolean);
   for (const [indice, extremo] of extremos.entries()) {
@@ -155,7 +169,7 @@ const alimentadoras = geoAlimentadoras.map(r => {
 
   return {
     id: r.id, linea: r.linea, nombre: r.nombre,
-    nota: `Trazado actualizado desde alimentadoras.geojson y adaptado al diagrama esquemático.`,
+    nota: `Trazado GeoJSON simplificado al estilo octolineal del diagrama.`,
     color: r.color, trazos, paradas
   };
 });

@@ -9,7 +9,7 @@ La decoración está en `Fuentes/Ciudad.swift`; es ilustrativa, no representa ed
 ## Rutas de transporte público
 Pestaña **Rutas**: elige entre **Alimentadoras** (trazado real de las alimentadoras de RUTA) y **Regulares** (por cuenca); marca las que quieras y abre **Mapa** para verlas sobre un mapa real.
 Datos en `datos_rutas/rutaspuebla.geojson` (datos abiertos de Puebla) y `datos_rutas/alimentadoras.geojson`; `tools/generar_rutas.mjs` los simplifica al compilar. Las alimentadoras conservan allí la geometría geográfica exacta.
-El mapa de **Metrobús** muestra las alimentadoras por separado del troncal, con sus rutas de GeoJSON adaptadas al diagrama esquemático y a la vista 3D. El filtro **Alimentadoras** permite ocultarlas; las rutas regulares no aparecen en este mapa.
+El mapa de **Metrobús** muestra las alimentadoras por separado del troncal, con sus rutas de GeoJSON simplificadas al estilo octolineal de Harry Beck para el diagrama esquemático y la vista 3D. El botón **ALI**, debajo del control 3D, permite mostrar u ocultar esta capa; las rutas regulares no aparecen en este mapa.
 
 ## Obtener el IPA
 1. Sube `ios/` y `.github/` a la raíz del repositorio.

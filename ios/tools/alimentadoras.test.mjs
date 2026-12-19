@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { crearProyectorEsquematico, leerAlimentadoras, simplificarLinea } from './alimentadoras.mjs';
+import {
+  crearProyectorEsquematico, leerAlimentadoras, octilinearizarLinea, simplificarLinea
+} from './alimentadoras.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -42,4 +44,17 @@ test('simplifica una traza sin perder sus extremos', () => {
   const entrada = [[0, 0], [1, 0.001], [2, 0], [3, 0]];
   const salida = simplificarLinea(entrada, 0.01);
   assert.deepEqual(salida, [entrada[0], entrada.at(-1)]);
+});
+
+test('convierte las alimentadoras a segmentos horizontales, verticales o de 45 grados', () => {
+  const salida = octilinearizarLinea([
+    [0, 0], [22, 3], [41, 5], [60, 8], [66, 36], [72, 64]
+  ], 8);
+  assert.deepEqual(salida[0], [0, 0]);
+  assert.deepEqual(salida.at(-1), [72, 64]);
+  for (const [a, b] of salida.slice(1).map((p, i) => [salida[i], p])) {
+    const dx = Math.abs(b[0] - a[0]);
+    const dy = Math.abs(b[1] - a[1]);
+    assert.ok(dx < 0.1 || dy < 0.1 || Math.abs(dx - dy) < 0.1);
+  }
 });

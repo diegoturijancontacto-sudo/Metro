@@ -159,3 +159,28 @@ export function simplificarLinea(p, tolerancia = 0.00004) {
   }
   return p.filter((_, i) => conservar[i]);
 }
+
+export function octilinearizarLinea(p, tolerancia = 26) {
+  const puntos = simplificarLinea(p, tolerancia);
+  if (puntos.length < 2) return puntos;
+
+  const salida = [puntos[0]];
+  const agregar = punto => {
+    const anterior = salida.at(-1);
+    if (Math.hypot(punto[0] - anterior[0], punto[1] - anterior[1]) > 0.1) salida.push(punto);
+  };
+
+  for (let i = 1; i < puntos.length; i++) {
+    const a = puntos[i - 1], b = puntos[i];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const diagonal = Math.min(Math.abs(dx), Math.abs(dy));
+    if (diagonal > 0.1) {
+      agregar([
+        a[0] + Math.sign(dx) * diagonal,
+        a[1] + Math.sign(dy) * diagonal
+      ]);
+    }
+    agregar(b);
+  }
+  return salida;
+}
