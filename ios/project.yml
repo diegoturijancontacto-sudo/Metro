@@ -18,6 +18,7 @@ targets:
         type: folder
     dependencies:
       - package: Supabase
+      - package: GoogleSignIn
     info:
       path: Info.plist
       properties:
@@ -26,10 +27,13 @@ targets:
         CFBundleVersion: "4"
         SUPABASE_URL: $(SUPABASE_URL)
         SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
+        GIDClientID: 1013455938385-88vqfcluga4t4lj2gqgmf3qiit824a5s.apps.googleusercontent.com
         UILaunchScreen: {}
         CFBundleURLTypes:
           - CFBundleURLSchemes:
               - maparuta
+          - CFBundleURLSchemes:
+              - com.googleusercontent.apps.1013455938385-88vqfcluga4t4lj2gqgmf3qiit824a5s
         NSLocationWhenInUseUsageDescription: Para mostrarte la estación más cercana a tu ubicación.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -53,3 +57,6 @@ packages:
   Supabase:
     url: https://github.com/supabase-community/supabase-swift.git
     from: 2.30.0
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS.git
+    from: 8.0.0

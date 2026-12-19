@@ -1,4 +1,5 @@
 import SwiftUI
+import GoogleSignIn
 
 @main
 struct MapaRUTAApp: App {
@@ -25,7 +26,10 @@ struct MapaRUTAApp: App {
             .environmentObject(rutas)
             .environmentObject(comunidad)
             .preferredColorScheme(modoOscuro ? .dark : nil)
-            .onOpenURL { url in Task { await comunidad.redirect(url) } }
+            .onOpenURL { url in
+                if GIDSignIn.sharedInstance.handle(url) { return }
+                Task { await comunidad.redirect(url) }
+            }
         }
     }
 }

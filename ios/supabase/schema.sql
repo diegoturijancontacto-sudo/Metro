@@ -2,7 +2,7 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   nombre text not null,
-  edad smallint not null check (edad between 13 and 120),
+  fecha_nacimiento date not null check (fecha_nacimiento <= current_date),
   genero text not null,
   estado_civil text not null,
   ciudad text not null,
