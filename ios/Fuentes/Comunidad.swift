@@ -131,7 +131,7 @@ final class Comunidad: ObservableObject {
 
     func salir() async {
         do { try await client.auth.signOut(); usuario = nil; perfil = nil }
-        catch { error = error.localizedDescription }
+        catch let err { error = err.localizedDescription }
     }
 
     func redirect(_ url: URL) async {
