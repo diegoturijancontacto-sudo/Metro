@@ -19,6 +19,7 @@ struct Ciudad {
 
     private let segmentos: [(CGPoint, CGPoint)]
     private let estaciones: [CGPoint]
+    private let modoOscuro: Bool
     private var azar = Azar()
     private var reservas: [(CGPoint, CGFloat)] = []
     private var materiales: [String: SCNMaterial] = [:]
@@ -26,7 +27,8 @@ struct Ciudad {
     private let raiz = SCNNode()
     private let ventanas = Ciudad.texturaVentanas()
 
-    init(datos: Mapa) {
+    init(datos: Mapa, modoOscuro: Bool = false) {
+        self.modoOscuro = modoOscuro
         let recorridos = datos.troncales.map { $0.puntos } + datos.alimentadoras.map { $0.puntos }
         segmentos = recorridos.flatMap { pts -> [(CGPoint, CGPoint)] in
             zip(pts, pts.dropFirst()).map { a, b in (CGPoint(x: a[0], y: a[1]), CGPoint(x: b[0], y: b[1])) }
@@ -118,9 +120,17 @@ struct Ciudad {
 
     private mutating func material(_ hex: String) -> SCNMaterial {
         if let m = materiales[hex] { return m }
-        let m = Escena3D.material(UIColor(hex: hex))
+        let m = Escena3D.material(colorTematico(UIColor(hex: hex)))
         materiales[hex] = m
         return m
+    }
+
+    private func colorTematico(_ original: UIColor) -> UIColor {
+        guard modoOscuro else { return original }
+        var rojo: CGFloat = 0, verde: CGFloat = 0, azul: CGFloat = 0, alpha: CGFloat = 0
+        original.getRed(&rojo, green: &verde, blue: &azul, alpha: &alpha)
+        return UIColor(red: 0.12 + rojo * 0.34, green: 0.14 + verde * 0.34,
+                       blue: 0.17 + azul * 0.34, alpha: alpha)
     }
 
     /// Muro con ventanas repetidas según el alto del edificio.
@@ -129,7 +139,7 @@ struct Ciudad {
         if let m = materiales[clave] { return m }
         let m = Escena3D.material(.white)
         m.diffuse.contents = ventanas
-        m.multiply.contents = UIColor(hex: hex)
+        m.multiply.contents = colorTematico(UIColor(hex: hex))
         m.diffuse.wrapS = .repeat
         m.diffuse.wrapT = .repeat
         m.diffuse.contentsTransform = SCNMatrix4MakeScale(3, Float(pisos), 1)

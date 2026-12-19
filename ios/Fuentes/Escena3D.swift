@@ -17,19 +17,21 @@ struct Escena3D {
     let escena = SCNScene()
     var grupos: [Grupo] = []
     var rotulos: [Rotulo] = []
+    let modoOscuro: Bool
 
     /// Coordenadas del mapa 2D -> suelo del mundo 3D (centrado en el origen).
     static func mundo(_ x: CGFloat, _ y: CGFloat, altura: Float = 0) -> simd_float3 {
         simd_float3(Float(x) - 960, altura, Float(y) - 740)
     }
 
-    init(datos: Mapa) {
+    init(datos: Mapa, modoOscuro: Bool = false) {
+        self.modoOscuro = modoOscuro
         let raiz = escena.rootNode
-        escena.background.contents = UIColor(hex: "#cfe3f2")
+        escena.background.contents = UIColor(hex: modoOscuro ? "#11151c" : "#cfe3f2")
         agregarLuces(a: raiz)
 
         let suelo = SCNPlane(width: 3400, height: 2900)
-        suelo.materials = [Self.material(UIColor(hex: "#ebe8dc"))]
+        suelo.materials = [Self.material(UIColor(hex: modoOscuro ? "#20252e" : "#ebe8dc"))]
         let nodoSuelo = SCNNode(geometry: suelo)
         nodoSuelo.simdEulerAngles = simd_float3(-.pi / 2, 0, 0)
         nodoSuelo.simdPosition = simd_float3(0, -0.5, 0)
@@ -59,7 +61,7 @@ struct Escena3D {
             grupos.append(Grupo(lineas: st.lineas, esAlimentadora: st.esAlimentadora, nodo: grupo))
         }
 
-        raiz.addChildNode(Ciudad(datos: datos).construir())
+        raiz.addChildNode(Ciudad(datos: datos, modoOscuro: modoOscuro).construir())
     }
 
     private func agregarLuces(a raiz: SCNNode) {
@@ -134,7 +136,7 @@ struct Escena3D {
 
         let tapa = SCNCylinder(radius: radio * 0.6, height: 1.2)
         tapa.radialSegmentCount = 18
-        tapa.materials = [Self.material(.white)]
+        tapa.materials = [Self.material(UIColor(hex: modoOscuro ? "#d9e0e9" : "#ffffff"))]
         let nodoTapa = SCNNode(geometry: tapa)
         nodoTapa.simdPosition = Self.mundo(st.x, st.y, altura: Float(alto) + 0.6)
         grupo.addChildNode(nodoTapa)
@@ -174,8 +176,8 @@ struct Escena3D {
 
     private mutating func agregarRotulo(_ st: Estacion, color: UIColor, a grupo: SCNNode) {
         let rango: Int
-        var fondo = UIColor.white.withAlphaComponent(0.92)
-        var tinta = UIColor(hex: "#18181b")
+        var fondo = UIColor(hex: modoOscuro ? "#303640" : "#ffffff").withAlphaComponent(0.95)
+        var tinta = UIColor(hex: modoOscuro ? "#f0f2f6" : "#18181b")
         switch st.tipo {
         case "terminal": rango = 0; fondo = color; tinta = .white
         case "interchange": rango = 0
@@ -195,7 +197,7 @@ struct Escena3D {
             guard let foto = Iconos.imagen(icono.archivo) else { continue }
             let marco = CGRect(x: 0, y: 0, width: 48, height: 48)
             let imagen = UIGraphicsImageRenderer(size: marco.size).image { _ in
-                UIColor.white.setFill()
+                UIColor(hex: modoOscuro ? "#303640" : "#ffffff").setFill()
                 UIBezierPath(roundedRect: marco, cornerRadius: 10).fill()
                 foto.draw(in: marco.insetBy(dx: 5, dy: 5))
                 (colores[icono.linea] ?? .darkGray).setStroke()

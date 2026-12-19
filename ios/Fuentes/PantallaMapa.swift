@@ -2,13 +2,14 @@ import SwiftUI
 
 struct PantallaMapa: View {
     @EnvironmentObject private var modelo: Modelo
+    @EnvironmentObject private var comunidad: Comunidad
     @State private var texto = ""
     @State private var verLeyenda = false
     @State private var elegida: String?
 
     var body: some View {
         NavigationStack {
-            ContenidoMapa(verLeyenda: $verLeyenda, elegida: $elegida)
+            ContenidoMapa(verLeyenda: $verLeyenda, elegida: $elegida, reportes: comunidad.reportes)
                 .navigationTitle("Metrobús RUTA")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.visible, for: .navigationBar)
@@ -62,17 +63,18 @@ private struct ContenidoMapa: View {
     @Environment(\.dismissSearch) private var cerrarBusqueda
     @Binding var verLeyenda: Bool
     @Binding var elegida: String?
+    let reportes: [ReporteParada]
 
     var body: some View {
         ZStack {
             // El mapa 2D se conserva para no perder la posición; el 3D se crea solo al usarlo.
-            VistaMapa(modelo: modelo)
+            VistaMapa(modelo: modelo, reportes: reportes, modoOscuro: modelo.modoOscuro)
                 .ignoresSafeArea()
                 .opacity(modelo.modo3D ? 0 : 1)
                 .allowsHitTesting(!modelo.modo3D)
 
             if modelo.modo3D {
-                Vista3D(modelo: modelo)
+                Vista3D(modelo: modelo, modoOscuro: modelo.modoOscuro)
                     .ignoresSafeArea()
             }
 
@@ -141,8 +143,8 @@ private struct ContenidoMapa: View {
             .font(.caption.weight(.bold))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .foregroundStyle(activo ? Color.white : Color.black)
-            .background(activo ? Color.black : Color.white, in: Capsule())
+            .foregroundStyle(activo ? Color(uiColor: .systemBackground) : Color.primary)
+            .background(activo ? Color.primary : Color(uiColor: .secondarySystemBackground), in: Capsule())
             .overlay(Capsule().stroke(Color(.systemGray4)))
         }
     }
@@ -155,11 +157,11 @@ private struct ContenidoMapa: View {
                         RoundedRectangle(cornerRadius: 2).fill(Color(hex: l.color)).frame(width: 6, height: 14)
                     }
                 }
-                Text("Leyenda").font(.caption.weight(.heavy)).foregroundStyle(.black)
+                Text("Leyenda").font(.caption.weight(.heavy)).foregroundStyle(.primary)
             }
             .padding(.horizontal, 14)
             .frame(height: 40)
-            .background(Color.white, in: Capsule())
+            .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
             .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
         }
     }
@@ -186,7 +188,7 @@ private struct ContenidoMapa: View {
             boton("arrow.up.left.and.arrow.down.right", "Ver mapa completo") { modelo.ordenes.send(.restablecer) }
         }
         .padding(4)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
         .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
     }
 
@@ -205,6 +207,8 @@ private struct ContenidoMapa: View {
 
 struct Tarjeta: View {
     @EnvironmentObject private var modelo: Modelo
+    @EnvironmentObject private var comunidad: Comunidad
+    @State private var reportando: Estacion?
     let seleccion: Seleccion
 
     var body: some View {
@@ -212,10 +216,11 @@ struct Tarjeta: View {
             contenido
             ScrollView { contenido }
         }
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
         .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
         .frame(maxWidth: 420, maxHeight: 340, alignment: .bottom)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(item: $reportando) { st in FormularioReporte(estacion: st).environmentObject(comunidad) }
     }
 
     private var contenido: some View {
@@ -274,6 +279,20 @@ struct Tarjeta: View {
                         }
                     }
                 }
+            }
+
+            if case let .estacion(st, _, _) = seleccion {
+                let lista = comunidad.reportes.filter { $0.estacionID == st.id }
+                if !lista.isEmpty {
+                    Divider()
+                    Text("REPORTES RECIENTES · ANÓNIMOS").font(.caption2.weight(.heavy)).foregroundStyle(.secondary)
+                    ForEach(lista.prefix(3)) { reporte in
+                        Label(reporte.tipo + (reporte.descripcion.map { " · \($0)" } ?? ""), systemImage: "exclamationmark.circle.fill")
+                            .font(.caption).foregroundStyle(.orange).lineLimit(2)
+                    }
+                }
+                Button { reportando = st } label: { Label("Reportar esta parada", systemImage: "exclamationmark.bubble") }
+                    .buttonStyle(.borderedProminent).font(.caption)
             }
 
             Divider()

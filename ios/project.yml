@@ -1,29 +1,45 @@
 name: MapaRUTA
+
 options:
   bundleIdPrefix: com.diegoturijan
   deploymentTarget:
     iOS: "16.0"
+
 targets:
   MapaRUTA:
     type: application
     platform: iOS
+
     sources:
       - path: Fuentes
       - path: Recursos/Assets.xcassets
+      - path: AppIcon.icon
       - path: Generado/mapa.json
         buildPhase: resources
       - path: Generado/rutas.json
         buildPhase: resources
       - path: Generado/iconos
         type: folder
+
+    dependencies:
+      - package: Supabase
+      - package: GoogleSignIn
+
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: Mapa RUTA
         CFBundleShortVersionString: "1.3"
         CFBundleVersion: "4"
+        SUPABASE_URL: $(SUPABASE_URL)
+        SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
+        GIDClientID: 1013455938385-88vqfcluga4t4lj2gqgmf3qiit824a5s.apps.googleusercontent.com
         UILaunchScreen: {}
-        UIUserInterfaceStyle: Light
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - maparuta
+          - CFBundleURLSchemes:
+              - com.googleusercontent.apps.1013455938385-88vqfcluga4t4lj2gqgmf3qiit824a5s
         NSLocationWhenInUseUsageDescription: Para mostrarte la estación más cercana a tu ubicación.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -34,9 +50,22 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.diegoturijan.maparuta
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: Recursos/MapaRUTA.entitlements
+        SUPABASE_URL: https://TU-PROYECTO.supabase.co
+        SUPABASE_ANON_KEY: TU_SUPABASE_ANON_KEY
+
+packages:
+  Supabase:
+    url: https://github.com/supabase-community/supabase-swift.git
+    from: 2.30.0
+
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS.git
+    from: 8.0.0

@@ -1,0 +1,66 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.95920,0.95920,0.96080,1.00000",
+      "srgb:0.95960,0.95960,0.96040,1.00000"
+    ],
+    "orientation": {
+      "start": { "x": 0.5, "y": 0 },
+      "stop": { "x": 0.5, "y": 1 }
+    }
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "fill": { "solid": "srgb:0.00000,0.78431,0.70196,1.00000" },
+          "image-name": "deepseek_xml_20261219_5e3167.svg",
+          "name": "deepseek_xml_20261219_5e3167",
+          "opacity": 1,
+          "position": { "scale": 1, "translation-in-points": [0, 0] }
+        }
+      ],
+      "opacity": 1,
+      "position": { "scale": 1, "translation-in-points": [0, 0] }
+    },
+    {
+      "layers": [
+        {
+          "fill": { "solid": "srgb:0.79608,0.18824,0.87843,1.00000" },
+          "image-name": "deepseek_xml_20261219_e39d6e.svg",
+          "name": "deepseek_xml_20261219_e39d6e",
+          "opacity": 1,
+          "position": { "scale": 1, "translation-in-points": [0, 0] }
+        }
+      ],
+      "opacity": 1,
+      "position": { "scale": 1, "translation-in-points": [0, 0] }
+    },
+    {
+      "layers": [
+        {
+          "fill": { "solid": "srgb:0.00000,0.75294,0.90980,1.00000" },
+          "image-name": "deepseek_xml_20261219_d38b3e.svg",
+          "name": "deepseek_xml_20261219_d38b3e",
+          "opacity": 1,
+          "position": { "scale": 1, "translation-in-points": [0, 0] }
+        }
+      ],
+      "opacity": 1,
+      "position": { "scale": 1, "translation-in-points": [0, 0] }
+    },
+    {
+      "layers": [
+        {
+          "fill": { "solid": "srgb:0.00000,0.53333,1.00000,1.00000" },
+          "image-name": "deepseek_xml_20261219_04c469.svg",
+          "name": "deepseek_xml_20261219_04c469",
+          "opacity": 1,
+          "position": { "scale": 1, "translation-in-points": [0, 0] }
+        }
+      ],
+      "opacity": 1,
+      "position": { "scale": 1, "translation-in-points": [0, 0] }
+    }
+  ]
+}
