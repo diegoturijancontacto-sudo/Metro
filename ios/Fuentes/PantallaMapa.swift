@@ -254,7 +254,7 @@ struct Tarjeta: View {
                             insignia("Alimentadora \(l.nombre) (\(l.tarifaAlimentadora))", Color(hex: r.color))
                         }
                         Text(r.nombre).font(.headline.weight(.heavy))
-                        Text("Ruta alimentadora · Trazado esquemático").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("Ruta alimentadora · Trazado GeoJSON adaptado al mapa").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
@@ -310,7 +310,7 @@ struct Tarjeta: View {
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n\n")
         case let .ruta(r):
             let paradas = r.paradas.map { "• \($0.nombre)\($0.transbordo ? " (Transbordo)" : "")" }.joined(separator: "\n")
-            return "\(r.nota)\n\nPuntos de transbordo clave:\n\(paradas)"
+            return paradas.isEmpty ? r.nota : "\(r.nota)\n\nConexiones cercanas:\n\(paradas)"
         }
     }
 

@@ -29,7 +29,7 @@ struct Ciudad {
 
     init(datos: Mapa, modoOscuro: Bool = false) {
         self.modoOscuro = modoOscuro
-        let recorridos = datos.troncales.map { $0.puntos } + datos.alimentadoras.map { $0.puntos }
+        let recorridos = datos.troncales.map { $0.puntos } + datos.alimentadoras.flatMap(\.trazos)
         segmentos = recorridos.flatMap { pts -> [(CGPoint, CGPoint)] in
             zip(pts, pts.dropFirst()).map { a, b in (CGPoint(x: a[0], y: a[1]), CGPoint(x: b[0], y: b[1])) }
         }

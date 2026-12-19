@@ -41,7 +41,10 @@ struct Escena3D {
         let rutas = Dictionary(uniqueKeysWithValues: datos.alimentadoras.map { ($0.id, UIColor(hex: $0.color)) })
 
         for r in datos.alimentadoras {
-            let nodo = Self.cinta(r.puntos, ancho: 4, alto: 2.5, color: UIColor(hex: r.color))
+            let nodo = SCNNode()
+            for trazo in r.trazos {
+                nodo.addChildNode(Self.cinta(trazo, ancho: 4, alto: 2.5, color: UIColor(hex: r.color)))
+            }
             raiz.addChildNode(nodo)
             grupos.append(Grupo(lineas: [r.linea], esAlimentadora: true, nodo: nodo))
         }

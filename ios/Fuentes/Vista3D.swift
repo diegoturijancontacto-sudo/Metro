@@ -237,14 +237,16 @@ final class Lienzo3D: SCNView, UIGestureRecognizerDelegate {
 
         if modelo.verAlimentadoras {
             for r in modelo.datos.alimentadoras {
-                for (a, b) in zip(r.puntos, r.puntos.dropFirst()) {
-                    guard let p = enPantalla(a[0], a[1]), let q = enPantalla(b[0], b[1]) else { continue }
-                    let vx = q.x - p.x, vy = q.y - p.y
-                    let l2 = vx * vx + vy * vy
-                    let t = l2 == 0 ? 0 : min(max(((toque.x - p.x) * vx + (toque.y - p.y) * vy) / l2, 0), 1)
-                    if hypot(toque.x - (p.x + vx * t), toque.y - (p.y + vy * t)) < 16 {
-                        modelo.seleccion = .ruta(r)
-                        return
+                for trazo in r.trazos {
+                    for (a, b) in zip(trazo, trazo.dropFirst()) {
+                        guard let p = enPantalla(a[0], a[1]), let q = enPantalla(b[0], b[1]) else { continue }
+                        let vx = q.x - p.x, vy = q.y - p.y
+                        let l2 = vx * vx + vy * vy
+                        let t = l2 == 0 ? 0 : min(max(((toque.x - p.x) * vx + (toque.y - p.y) * vy) / l2, 0), 1)
+                        if hypot(toque.x - (p.x + vx * t), toque.y - (p.y + vy * t)) < 16 {
+                            modelo.seleccion = .ruta(r)
+                            return
+                        }
                     }
                 }
             }

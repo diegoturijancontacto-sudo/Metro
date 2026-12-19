@@ -123,9 +123,11 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
 
         for r in modelo.datos.alimentadoras {
             let grupo = CALayer()
-            let path = trazado(r.puntos)
-            grupo.addSublayer(forma(path, trazo: fondo, ancho: 6))
-            grupo.addSublayer(forma(path, trazo: UIColor(hex: r.color), ancho: 3))
+            for trazo in r.trazos {
+                let path = trazado(trazo)
+                grupo.addSublayer(forma(path, trazo: fondo, ancho: 6))
+                grupo.addSublayer(forma(path, trazo: UIColor(hex: r.color), ancho: 3))
+            }
             contenido.layer.addSublayer(grupo)
             elementos.append(Elemento(lineas: [r.linea], esAlimentadora: true, capa: grupo))
         }
@@ -455,11 +457,13 @@ final class LienzoMapa: UIScrollView, UIScrollViewDelegate {
         guard verAlimentadoras else { return nil }
         let tolerancia = max(5, 14 / zoomScale)
         func distancia(_ r: Ruta) -> CGFloat {
-            zip(r.puntos, r.puntos.dropFirst()).map { a, b in
-                let vx = b[0] - a[0], vy = b[1] - a[1]
-                let l2 = vx * vx + vy * vy
-                let t = l2 == 0 ? 0 : min(max(((p.x - a[0]) * vx + (p.y - a[1]) * vy) / l2, 0), 1)
-                return hypot(p.x - (a[0] + vx * t), p.y - (a[1] + vy * t))
+            r.trazos.flatMap { trazo in
+                zip(trazo, trazo.dropFirst()).map { a, b in
+                    let vx = b[0] - a[0], vy = b[1] - a[1]
+                    let l2 = vx * vx + vy * vy
+                    let t = l2 == 0 ? 0 : min(max(((p.x - a[0]) * vx + (p.y - a[1]) * vy) / l2, 0), 1)
+                    return hypot(p.x - (a[0] + vx * t), p.y - (a[1] + vy * t))
+                }
             }.min() ?? .greatestFiniteMagnitude
         }
         return modelo.datos.alimentadoras

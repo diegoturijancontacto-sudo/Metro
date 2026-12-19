@@ -42,7 +42,7 @@ struct Ruta: Decodable, Identifiable {
     let nombre: String
     let nota: String
     let color: String
-    let puntos: [[CGFloat]]
+    let trazos: [[[CGFloat]]]
     let paradas: [Parada]
 }
 

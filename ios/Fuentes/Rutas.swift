@@ -121,7 +121,7 @@ struct PantallaRutas: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
                 Text(alimentadoras
-                     ? "Alimentadoras de Metrobús (RUTA) con su trazado real. En el mapa principal aparecen en forma esquemática."
+                     ? "Alimentadoras de Metrobús (RUTA) con trazado GeoJSON. En el mapa principal se adaptan al diagrama y al modo 3D."
                      : "Rutas regulares de transporte público (datos abiertos de Puebla). El mapa principal muestra solo el Metrobús.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
