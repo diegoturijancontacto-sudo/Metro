@@ -1,24 +1,30 @@
 name: MapaRUTA
+
 options:
   bundleIdPrefix: com.diegoturijan
   deploymentTarget:
     iOS: "16.0"
+
 targets:
   MapaRUTA:
     type: application
     platform: iOS
+
     sources:
       - path: Fuentes
       - path: Recursos/Assets.xcassets
+      - path: AppIcon.icon
       - path: Generado/mapa.json
         buildPhase: resources
       - path: Generado/rutas.json
         buildPhase: resources
       - path: Generado/iconos
         type: folder
+
     dependencies:
       - package: Supabase
       - package: GoogleSignIn
+
     info:
       path: Info.plist
       properties:
@@ -44,6 +50,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.diegoturijan.maparuta
@@ -53,10 +60,12 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Recursos/MapaRUTA.entitlements
         SUPABASE_URL: https://TU-PROYECTO.supabase.co
         SUPABASE_ANON_KEY: TU_SUPABASE_ANON_KEY
+
 packages:
   Supabase:
     url: https://github.com/supabase-community/supabase-swift.git
     from: 2.30.0
+
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS.git
     from: 8.0.0
